@@ -1,7 +1,13 @@
 # syntax=docker/dockerfile:1
 
+# ---- Node toolchain shared by the build and dependency stages ----
+FROM node:lts-trixie-slim AS build-node
+RUN apt-get update \
+  && apt-get upgrade -y --no-install-recommends \
+  && rm -rf /var/lib/apt/lists/*
+
 # ---- Build the SPA + agent bundle (Node) ----
-FROM node:lts-trixie-slim AS build-web
+FROM build-node AS build-web
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -10,6 +16,9 @@ RUN npm run build:web && npm run build:agent
 
 # ---- Build the hub binary (Go, static / no cgo) ----
 FROM golang:1-trixie AS build-hub
+RUN apt-get update \
+  && apt-get upgrade -y --no-install-recommends \
+  && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -17,7 +26,7 @@ COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -o /out/bloodpoint-hub ./cmd/hub
 
 # ---- Production deps: agent (includes steam-user / steam-totp) ----
-FROM node:lts-trixie-slim AS deps-agent
+FROM build-node AS deps-agent
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
@@ -47,7 +56,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 CMD ["/app/bloodpoint-hub"]
 
 # ---- Agent image (single-region poller, Node) ----
-FROM node:lts-trixie-slim AS agent
+FROM debian:trixie-slim AS agent
 ENV NODE_ENV=production \
     TZ=UTC \
     STATE_DIR=/app/data \
@@ -55,13 +64,16 @@ ENV NODE_ENV=production \
 WORKDIR /app
 RUN apt-get update \
   && apt-get upgrade -y --no-install-recommends \
-  && apt-get install -y --no-install-recommends gosu \
-  && rm -rf /var/lib/apt/lists/*
+  && apt-get install -y --no-install-recommends ca-certificates gosu libatomic1 libstdc++6 \
+  && rm -rf /var/lib/apt/lists/* \
+  && groupadd --gid 1000 node \
+  && useradd --uid 1000 --gid node --create-home --shell /bin/bash node
+COPY --from=build-node /usr/local/bin/node /usr/local/bin/node
 COPY docker-entrypoint.sh ./
 COPY --from=deps-agent --chown=node:node /app/node_modules ./node_modules
 COPY --from=build-web --chown=node:node /app/dist/agent ./dist/agent
 COPY --chown=node:node package.json ./
-RUN mkdir -p /app/data && chown -R node:node /app && chmod +x /app/docker-entrypoint.sh
+RUN node --version && mkdir -p /app/data && chown -R node:node /app && chmod +x /app/docker-entrypoint.sh
 ENTRYPOINT ["/app/docker-entrypoint.sh"]
 EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

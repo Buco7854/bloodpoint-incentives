@@ -39,11 +39,9 @@ jobs:
           target: hub
           push: true
           pull: true
-          # Rerun package installation on scheduled and manual security rebuilds.
-          no-cache: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+          # Refresh Debian security packages even when the base digest is unchanged.
+          no-cache: true
           tags: ${{ env.IMAGE }}/hub:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       - name: Build and push agent (latest)
         uses: docker/build-push-action@v6
@@ -52,7 +50,5 @@ jobs:
           target: agent
           push: true
           pull: true
-          no-cache: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+          no-cache: true
           tags: ${{ env.IMAGE }}/agent:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
