@@ -1,9 +1,10 @@
 # syntax=docker/dockerfile:1
 
+# Allow security upgrades to install new dependencies without removing packages.
 # ---- Node toolchain shared by the build and dependency stages ----
 FROM node:lts-trixie-slim AS build-node
 RUN apt-get update \
-  && apt-get upgrade -y --no-install-recommends \
+  && apt-get upgrade -y --with-new-pkgs --no-install-recommends \
   && rm -rf /var/lib/apt/lists/*
 
 # ---- Build the SPA + agent bundle (Node) ----
@@ -17,7 +18,7 @@ RUN npm run build:web && npm run build:agent
 # ---- Build the hub binary (Go, static / no cgo) ----
 FROM golang:1-trixie AS build-hub
 RUN apt-get update \
-  && apt-get upgrade -y --no-install-recommends \
+  && apt-get upgrade -y --with-new-pkgs --no-install-recommends \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -41,7 +42,7 @@ ENV PORT=3000 \
     APP_USER=app
 WORKDIR /app
 RUN apt-get update \
-  && apt-get upgrade -y --no-install-recommends \
+  && apt-get upgrade -y --with-new-pkgs --no-install-recommends \
   && apt-get install -y --no-install-recommends gosu ca-certificates curl tzdata \
   && rm -rf /var/lib/apt/lists/* \
   && useradd -r -m -d /home/app app
@@ -63,7 +64,7 @@ ENV NODE_ENV=production \
     APP_USER=node
 WORKDIR /app
 RUN apt-get update \
-  && apt-get upgrade -y --no-install-recommends \
+  && apt-get upgrade -y --with-new-pkgs --no-install-recommends \
   && apt-get install -y --no-install-recommends ca-certificates gosu libatomic1 libstdc++6 \
   && rm -rf /var/lib/apt/lists/* \
   && groupadd --gid 1000 node \
