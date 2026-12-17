@@ -6,7 +6,7 @@
   "description": "Live Dead by Daylight Bloodpoint incentives viewer (unofficial fan project).",
   "license": "MIT",
   "engines": {
-    "node": ">=26.15.0"
+    "node": ">=26.15.1"
   },
   "scripts": {
     "dev": "concurrently -k -n hub,web -c blue,magenta \"npm:dev:hub\" \"npm:dev:web\"",

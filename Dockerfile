@@ -11,7 +11,7 @@ RUN apt-get update \
 FROM build-node AS build-web
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --engine-strict
 COPY . .
 RUN npm run build:web && npm run build:agent
 
@@ -30,7 +30,7 @@ RUN CGO_ENABLED=0 go build -trimpath -o /out/bloodpoint-hub ./cmd/hub
 FROM build-node AS deps-agent
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN npm ci --engine-strict --omit=dev && npm cache clean --force
 
 # ---- Hub image (Go binary + SPA; serves the API, docs, and the site) ----
 FROM debian:trixie-slim AS hub
