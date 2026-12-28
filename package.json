@@ -59,7 +59,7 @@
     "hammerjs": "^2.0.8",
     "postcss": "^8.5.35",
     "react": "^19.2.8",
-    "react-chartjs-2": "^5.3.1",
+    "react-chartjs-2": "^6.0.2",
     "react-dom": "^19.2.8",
     "tailwindcss": "^4.3.3",
     "tsup": "^9.0.0",
